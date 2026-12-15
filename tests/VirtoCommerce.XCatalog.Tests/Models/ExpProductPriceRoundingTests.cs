@@ -135,7 +135,7 @@ namespace VirtoCommerce.XCatalog.Tests.Models
             discount.Amount.Should().Be(expectedDiscount);
             price.ActualPrice.Amount.Should().Be(expectedActual);
             (price.ListPrice.Amount - discount.Amount).Should().Be(price.ActualPrice.Amount);
-            (price.ListPriceWithTax.Amount - discountWithTax.Amount).Should().Be(price.ActualPriceWithTax.Amount);
+            (price.GetDisplayListPriceWithTax().Amount - discountWithTax.Amount).Should().Be(price.GetDisplayActualPriceWithTax().Amount);
         }
 
         [Fact]

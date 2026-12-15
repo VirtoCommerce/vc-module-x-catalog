@@ -27,7 +27,38 @@ namespace VirtoCommerce.XCatalog.Core.Extensions
         {
             ArgumentNullException.ThrowIfNull(price);
 
-            return GetDisplayDifference(price.ListPriceWithTax, price.ActualPriceWithTax);
+            return GetDisplayDifference(price.GetDisplayListPriceWithTax(), price.GetDisplayActualPriceWithTax());
+        }
+
+        /// <summary>
+        /// The list price with tax as the cart calculates it: tax on the list price rounded by the currency rounding policy.
+        /// </summary>
+        public static Money GetDisplayListPriceWithTax(this ProductPrice price)
+        {
+            ArgumentNullException.ThrowIfNull(price);
+
+            return WithTax(price.ListPrice, price.TaxPercentRate);
+        }
+
+        /// <summary>
+        /// The sale price with tax as the cart calculates it: tax on the sale price rounded by the currency rounding policy.
+        /// </summary>
+        public static Money GetDisplaySalePriceWithTax(this ProductPrice price)
+        {
+            ArgumentNullException.ThrowIfNull(price);
+
+            return WithTax(price.SalePrice, price.TaxPercentRate);
+        }
+
+        /// <summary>
+        /// The actual price with tax as the cart and the order calculate it: tax on the actual price rounded by the
+        /// currency rounding policy, so the storefront shows the same price with tax as the cart line.
+        /// </summary>
+        public static Money GetDisplayActualPriceWithTax(this ProductPrice price)
+        {
+            ArgumentNullException.ThrowIfNull(price);
+
+            return WithTax(price.ActualPrice, price.TaxPercentRate);
         }
 
         /// <summary>
@@ -43,6 +74,11 @@ namespace VirtoCommerce.XCatalog.Core.Extensions
             return listAmount > 0
                 ? Math.Round(price.GetDisplayDiscountAmount().Amount / listAmount, DiscountPercentDecimalDigits, MidpointRounding.AwayFromZero)
                 : 0;
+        }
+
+        private static Money WithTax(Money amount, decimal taxPercentRate)
+        {
+            return new Money(amount.Amount * (1 + taxPercentRate), amount.Currency);
         }
 
         private static Money GetDisplayDifference(Money list, Money actual)

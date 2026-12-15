@@ -14,19 +14,19 @@ namespace VirtoCommerce.XCatalog.Core.Schemas
                 .Resolve(context => context.Source.ListPrice);
             Field<NonNullGraphType<MoneyType>>("listWithTax")
                 .Description("Price list with tax")
-                .Resolve(context => context.Source.ListPriceWithTax);
+                .Resolve(context => context.Source.GetDisplayListPriceWithTax());
             Field<NonNullGraphType<MoneyType>>("sale")
                 .Description("Sale price")
                 .Resolve(context => context.Source.SalePrice);
             Field<NonNullGraphType<MoneyType>>("saleWithTax")
                 .Description("Sale price with tax")
-                .Resolve(context => context.Source.SalePriceWithTax);
+                .Resolve(context => context.Source.GetDisplaySalePriceWithTax());
             Field<NonNullGraphType<MoneyType>>("actual")
                 .Description("Actual price")
                 .Resolve(context => context.Source.ActualPrice);
             Field<NonNullGraphType<MoneyType>>("actualWithTax")
                 .Description("Actual price with tax")
-                .Resolve(context => context.Source.ActualPriceWithTax);
+                .Resolve(context => context.Source.GetDisplayActualPriceWithTax());
             Field<NonNullGraphType<MoneyType>>("discountAmount")
                 .Description("Discount amount: the displayed list price minus the displayed actual price")
                 .Resolve(context => context.Source.GetDisplayDiscountAmount());

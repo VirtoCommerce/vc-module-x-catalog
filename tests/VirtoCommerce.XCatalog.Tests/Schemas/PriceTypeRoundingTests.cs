@@ -43,6 +43,32 @@ namespace VirtoCommerce.XCatalog.Tests.Schemas
             discountPercent.Should().Be(expectedDiscountPercent);
         }
 
+        [Theory]
+        // tax on the rounded price, as the cart line: 0 digits 7.20 -> 7, 7 x 1.2 = 8.4 -> 8 (not 7.20 x 1.2 = 8.64 -> 9)
+        [InlineData("Rounding001", 0, 10.50, 7.20, 0.20, 13, 8, 8, 5)]
+        [InlineData("Rounding001", 2, 12.5549, 6.52, 0.20, 15.06, 7.82, 7.82, 7.24)]
+        [InlineData("Rounding005Up", 2, 24.99, 8.01, 0.21, 30.25, 9.75, 9.75, 20.50)]
+        public async Task WithTaxFields_TaxOnRoundedPrice(string roundingType, int decimalDigits, decimal list, decimal sale, decimal tax,
+            decimal expectedListWithTax, decimal expectedSaleWithTax, decimal expectedActualWithTax, decimal expectedDiscountWithTax)
+        {
+            // Arrange
+            var price = CreatePrice(roundingType, decimalDigits, list, sale, tax);
+            var context = new ResolveFieldContext { Source = price };
+
+            // Act
+            var listWithTax = (Money)await ResolveAsync("listWithTax", context);
+            var saleWithTax = (Money)await ResolveAsync("saleWithTax", context);
+            var actualWithTax = (Money)await ResolveAsync("actualWithTax", context);
+            var discountWithTax = (Money)await ResolveAsync("discountAmountWithTax", context);
+
+            // Assert
+            listWithTax.Amount.Should().Be(expectedListWithTax);
+            saleWithTax.Amount.Should().Be(expectedSaleWithTax);
+            actualWithTax.Amount.Should().Be(expectedActualWithTax);
+            discountWithTax.Amount.Should().Be(expectedDiscountWithTax);
+            (listWithTax.Amount - discountWithTax.Amount).Should().Be(actualWithTax.Amount);
+        }
+
         [Fact]
         public async Task DiscountPercent_ZeroListPrice_Zero()
         {
@@ -62,7 +88,7 @@ namespace VirtoCommerce.XCatalog.Tests.Schemas
             return await _priceType.Fields.First(x => x.Name.EqualsIgnoreCase(fieldName)).Resolver.ResolveAsync(context);
         }
 
-        private static ProductPrice CreatePrice(string roundingType, int decimalDigits, decimal list, decimal sale)
+        private static ProductPrice CreatePrice(string roundingType, int decimalDigits, decimal list, decimal sale, decimal tax = 0m)
         {
             var currency = new Currency(Language.InvariantLanguage, "TST")
             {
@@ -77,6 +103,7 @@ namespace VirtoCommerce.XCatalog.Tests.Schemas
                 ProductId = "product",
                 ListPrice = new Money(list, currency),
                 SalePrice = new Money(sale, currency),
+                TaxPercentRate = tax,
             };
             var product = new ExpProduct { AllPrices = new List<ProductPrice> { price } };
             product.ApplyStaticDiscounts();
