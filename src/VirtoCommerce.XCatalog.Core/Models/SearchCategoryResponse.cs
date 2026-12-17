@@ -9,7 +9,7 @@ namespace VirtoCommerce.XCatalog.Core.Models
         public SearchCategoryQuery Query { get; set; }
 
         public int TotalCount { get; set; }
-        public IList<ExpCategory> Results { get; set; }
+        public IList<ExpCategory> Results { get; set; } = [];
         public Store Store { get; set; }
     }
 }

@@ -75,8 +75,6 @@ namespace VirtoCommerce.XCatalog.Data.Queries
             {
                 var emptyResponse = AbstractTypeFactory<SearchCategoryResponse>.TryCreateInstance();
                 emptyResponse.Query = request;
-                emptyResponse.Results = [];
-                emptyResponse.TotalCount = 0;
 
                 return emptyResponse;
             }

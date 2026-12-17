@@ -14,8 +14,8 @@ namespace VirtoCommerce.XCatalog.Core.Models
         public IList<IFilter> GeneratedFilters { get; set; } = [];
 
         public int TotalCount { get; set; }
-        public IList<ExpProduct> Results { get; set; }
-        public IList<FacetResult> Facets { get; set; }
+        public IList<ExpProduct> Results { get; set; } = [];
+        public IList<FacetResult> Facets { get; set; } = [];
         public IList<SearchProductFilterResult> Filters { get; set; }
 
         public IEnumerable<Currency> AllStoreCurrencies { get; set; }
