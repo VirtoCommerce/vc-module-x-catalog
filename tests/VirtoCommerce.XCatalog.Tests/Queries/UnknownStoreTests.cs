@@ -61,7 +61,7 @@ namespace VirtoCommerce.XCatalog.Tests.Queries
         [Fact]
         public async Task SearchProductQueryBuilder_UnknownStore_SignedInCaller_ReturnsEmptyResponse()
         {
-            var emptyResponse = new SearchProductResponse { Results = [] };
+            var emptyResponse = new SearchProductResponse();
             var mediatorMock = new Mock<IMediator>();
             mediatorMock
                 .Setup(x => x.Send(It.IsAny<SearchProductQuery>(), It.IsAny<CancellationToken>()))
@@ -94,7 +94,7 @@ namespace VirtoCommerce.XCatalog.Tests.Queries
 
             var response = await sut.Handle(new SearchProductQuery { StoreId = UnknownStoreId }, CancellationToken.None);
 
-            response.Results.Should().BeNullOrEmpty();
+            response.Results.Should().BeEmpty();
             response.TotalCount.Should().Be(0);
             searchProviderMock.VerifyNoOtherCalls();
         }
