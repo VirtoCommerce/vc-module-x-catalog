@@ -71,6 +71,16 @@ namespace VirtoCommerce.XCatalog.Data.Queries
         {
             var store = await GetStore(request);
 
+            if (store is null)
+            {
+                var emptyResponse = AbstractTypeFactory<SearchCategoryResponse>.TryCreateInstance();
+                emptyResponse.Query = request;
+                emptyResponse.Results = [];
+                emptyResponse.TotalCount = 0;
+
+                return emptyResponse;
+            }
+
             MultilanguagePropertyNames = _propertyService != null
                 ? (await _propertyService.GetAllCatalogPropertiesAsync(store.Catalog)).GetMultilanguagePropertyNames()
                 : [];

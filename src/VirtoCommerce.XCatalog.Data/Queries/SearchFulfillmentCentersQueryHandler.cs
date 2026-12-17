@@ -35,19 +35,21 @@ namespace VirtoCommerce.XCatalog.Data.Queries
             if (!string.IsNullOrEmpty(request.StoreId))
             {
                 var store = await _storeService.GetNoCloneAsync(request.StoreId);
-                if (store != null)
+                if (store == null)
                 {
-                    var fulfillmentCenterIds = new List<string>
-                    {
-                        store.MainFulfillmentCenterId,
-                        store.MainReturnsFulfillmentCenterId,
-                    };
-
-                    fulfillmentCenterIds.AddRange(store.AdditionalFulfillmentCenterIds);
-                    fulfillmentCenterIds.AddRange(store.ReturnsFulfillmentCenterIds);
-
-                    request.FulfillmentCenterIds = fulfillmentCenterIds.Where(x => !string.IsNullOrEmpty(x)).Distinct().ToArray();
+                    return new FulfillmentCenterSearchResult();
                 }
+
+                var fulfillmentCenterIds = new List<string>
+                {
+                    store.MainFulfillmentCenterId,
+                    store.MainReturnsFulfillmentCenterId,
+                };
+
+                fulfillmentCenterIds.AddRange(store.AdditionalFulfillmentCenterIds);
+                fulfillmentCenterIds.AddRange(store.ReturnsFulfillmentCenterIds);
+
+                request.FulfillmentCenterIds = fulfillmentCenterIds.Where(x => !string.IsNullOrEmpty(x)).Distinct().ToArray();
             }
 
             var searchCriteria = new FulfillmentCenterSearchCriteria
