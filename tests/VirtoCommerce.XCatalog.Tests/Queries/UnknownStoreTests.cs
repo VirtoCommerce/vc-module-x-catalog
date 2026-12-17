@@ -14,7 +14,10 @@ using VirtoCommerce.CatalogModule.Core.Search;
 using VirtoCommerce.CatalogModule.Core.Search.Sorting;
 using VirtoCommerce.CatalogModule.Core.Services;
 using VirtoCommerce.CoreModule.Core.Currency;
+using VirtoCommerce.InventoryModule.Core.Model.Search;
+using VirtoCommerce.InventoryModule.Core.Services;
 using VirtoCommerce.Platform.Core.Caching;
+using VirtoCommerce.Platform.Core.Modularity;
 using VirtoCommerce.SearchModule.Core.Services;
 using VirtoCommerce.StoreModule.Core.Model;
 using VirtoCommerce.StoreModule.Core.Services;
@@ -95,6 +98,91 @@ namespace VirtoCommerce.XCatalog.Tests.Queries
             response.Results.Should().BeNullOrEmpty();
             response.TotalCount.Should().Be(0);
             searchProviderMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task SearchProductQueryHandler_UnknownStore_ReturnsEmptyFacets()
+        {
+            var sut = CreateProductQueryHandler(new Mock<ISearchProvider>(MockBehavior.Strict).Object);
+
+            var response = await sut.Handle(new SearchProductQuery { StoreId = UnknownStoreId }, CancellationToken.None);
+
+            response.Facets.Should().NotBeNull().And.BeEmpty();
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task SearchCategoryQueryHandler_BlankStoreId_ReturnsEmptyResponse(string storeId)
+        {
+            var searchProviderMock = new Mock<ISearchProvider>(MockBehavior.Strict);
+            var sut = new SearchCategoryQueryHandler(
+                searchProviderMock.Object,
+                Mock.Of<IXCatalogMapper>(),
+                Mock.Of<ISearchPhraseParser>(),
+                _storeServiceMock.Object,
+                Mock.Of<IGenericPipelineLauncher>(),
+                Mock.Of<IMediator>(),
+                Mock.Of<IPropertyService>());
+
+            var response = await sut.Handle(new SearchCategoryQuery { StoreId = storeId }, CancellationToken.None);
+
+            response.Results.Should().BeEmpty();
+            response.TotalCount.Should().Be(0);
+            searchProviderMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task SearchFulfillmentCentersQueryHandler_UnknownStore_ReturnsEmptyResultWithoutSearching()
+        {
+            var searchServiceMock = new Mock<IFulfillmentCenterSearchService>(MockBehavior.Strict);
+            var sut = CreateFulfillmentCentersQueryHandler(searchServiceMock.Object);
+
+            var result = await sut.Handle(new SearchFulfillmentCentersQuery { StoreId = UnknownStoreId }, CancellationToken.None);
+
+            result.Results.Should().BeEmpty();
+            result.TotalCount.Should().Be(0);
+            searchServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task SearchFulfillmentCentersQueryHandler_NoStoreId_SearchesWithoutCenterRestriction()
+        {
+            FulfillmentCenterSearchCriteria capturedCriteria = null;
+            var searchServiceMock = new Mock<IFulfillmentCenterSearchService>();
+            searchServiceMock
+                .Setup(x => x.SearchAsync(It.IsAny<FulfillmentCenterSearchCriteria>(), It.IsAny<bool>()))
+                .Callback<FulfillmentCenterSearchCriteria, bool>((criteria, _) => capturedCriteria = criteria)
+                .ReturnsAsync(new FulfillmentCenterSearchResult());
+            var sut = CreateFulfillmentCentersQueryHandler(searchServiceMock.Object);
+
+            await sut.Handle(new SearchFulfillmentCentersQuery(), CancellationToken.None);
+
+            capturedCriteria.Should().NotBeNull();
+            capturedCriteria.ObjectIds.Should().BeNull();
+        }
+
+        private SearchProductQueryHandler CreateProductQueryHandler(ISearchProvider searchProvider)
+        {
+            return new SearchProductQueryHandler(
+                searchProvider,
+                Mock.Of<IXCatalogMapper>(),
+                Mock.Of<IStoreCurrencyResolver>(),
+                _storeServiceMock.Object,
+                Mock.Of<IGenericPipelineLauncher>(),
+                Mock.Of<IAggregationConverter>(),
+                Mock.Of<ISearchPhraseParser>(),
+                Mock.Of<IProductSortingService>(),
+                Mock.Of<IPropertyService>(),
+                Mock.Of<IRequestScopedCacheAccessor>());
+        }
+
+        private SearchFulfillmentCentersQueryHandler CreateFulfillmentCentersQueryHandler(IFulfillmentCenterSearchService searchService)
+        {
+            var optionalSearchService = new Mock<IOptionalDependency<IFulfillmentCenterSearchService>>();
+            optionalSearchService.SetupGet(x => x.Value).Returns(searchService);
+
+            return new SearchFulfillmentCentersQueryHandler(optionalSearchService.Object, _storeServiceMock.Object);
         }
 
         private static ResolveFieldContext<object> CreateContext(ClaimsPrincipal user, System.IServiceProvider requestServices)
