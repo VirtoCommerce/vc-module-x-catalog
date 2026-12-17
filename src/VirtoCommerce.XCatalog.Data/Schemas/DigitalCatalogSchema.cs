@@ -177,7 +177,6 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
 
                 if (store is null)
                 {
-                    // Must not fall through: a null catalog id drops the catalog filter and lists every catalog's properties.
                     return new PagedConnection<Property>([], 0, context.First ?? context.PageSize ?? Connections.DefaultPageSize, 0);
                 }
 

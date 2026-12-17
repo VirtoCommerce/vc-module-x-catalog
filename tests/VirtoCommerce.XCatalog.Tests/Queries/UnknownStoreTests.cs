@@ -41,7 +41,6 @@ namespace VirtoCommerce.XCatalog.Tests.Queries
 
         public UnknownStoreTests()
         {
-            // GetByIdAsync is an extension over ICrudService.GetAsync, so the mock targets GetAsync.
             _storeServiceMock
                 .Setup(x => x.GetAsync(It.IsAny<IList<string>>(), It.IsAny<string>(), It.IsAny<bool>()))
                 .ReturnsAsync([]);
