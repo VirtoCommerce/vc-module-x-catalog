@@ -183,7 +183,7 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
 
                 context.UserContext["catalog"] = store.Catalog;
 
-                return await ResolvePropertiesConnectionAsync(context);
+                return await ResolvePropertiesConnectionAsync(context, store.Catalog);
             });
 
             schema.Query.AddField(propertiesConnectionBuilder.FieldType);
@@ -271,7 +271,7 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
             return new PagedConnection<ExpCategory>(response.Results, query.Skip, query.Take, response.TotalCount);
         }
 
-        private static async Task<object> ResolvePropertiesConnectionAsync(IResolveConnectionContext<object> context)
+        private static async Task<object> ResolvePropertiesConnectionAsync(IResolveConnectionContext<object> context, string catalogId)
         {
             var first = context.First;
 
@@ -282,7 +282,7 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
                 Skip = skip,
                 Take = first ?? context.PageSize ?? Connections.DefaultPageSize,
 
-                CatalogId = (string)context.UserContext["catalog"],
+                CatalogId = catalogId,
                 Types = context.GetArgument<object[]>("types"),
                 Filter = context.GetArgument<string>("filter")
             };
