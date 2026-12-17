@@ -68,7 +68,7 @@ namespace VirtoCommerce.XCatalog.Data.Queries
         protected override Task AfterMediatorSend(IResolveFieldContext<object> context, SearchProductQuery request, SearchProductResponse response)
         {
             var currencyCode = context.GetArgumentOrValue<string>("currencyCode");
-            if (string.IsNullOrWhiteSpace(currencyCode))
+            if (string.IsNullOrWhiteSpace(currencyCode) && response.Currency is not null)
             {
                 context.SetCurrency(response.Currency);
             }
