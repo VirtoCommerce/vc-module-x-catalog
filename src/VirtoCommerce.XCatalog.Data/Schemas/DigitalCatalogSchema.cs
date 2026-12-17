@@ -172,10 +172,16 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
                 context.CopyArgumentsToUserContext();
 
                 var store = await _storeService.GetByIdAsync(context.GetArgument<string>("storeId"));
-                context.UserContext["catalog"] = store.Catalog;
-
                 // Authorize access to the store
                 await AuthorizeAsync(context, store);
+
+                if (store is null)
+                {
+                    // Must not fall through: a null catalog id drops the catalog filter and lists every catalog's properties.
+                    return new PagedConnection<Property>([], 0, context.First ?? context.PageSize ?? Connections.DefaultPageSize, 0);
+                }
+
+                context.UserContext["catalog"] = store.Catalog;
 
                 return await ResolvePropertiesConnectionAsync(context);
             });
