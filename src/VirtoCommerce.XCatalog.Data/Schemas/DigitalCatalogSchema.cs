@@ -172,12 +172,17 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
                 context.CopyArgumentsToUserContext();
 
                 var store = await _storeService.GetByIdAsync(context.GetArgument<string>("storeId"));
-                context.UserContext["catalog"] = store.Catalog;
-
                 // Authorize access to the store
                 await AuthorizeAsync(context, store);
 
-                return await ResolvePropertiesConnectionAsync(context);
+                if (store is null)
+                {
+                    return new PagedConnection<Property>([], 0, context.First ?? context.PageSize ?? Connections.DefaultPageSize, 0);
+                }
+
+                context.UserContext["catalog"] = store.Catalog;
+
+                return await ResolvePropertiesConnectionAsync(context, store.Catalog);
             });
 
             schema.Query.AddField(propertiesConnectionBuilder.FieldType);
@@ -265,7 +270,7 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
             return new PagedConnection<ExpCategory>(response.Results, query.Skip, query.Take, response.TotalCount);
         }
 
-        private static async Task<object> ResolvePropertiesConnectionAsync(IResolveConnectionContext<object> context)
+        private static async Task<object> ResolvePropertiesConnectionAsync(IResolveConnectionContext<object> context, string catalogId)
         {
             var first = context.First;
 
@@ -276,7 +281,7 @@ namespace VirtoCommerce.XCatalog.Data.Schemas
                 Skip = skip,
                 Take = first ?? context.PageSize ?? Connections.DefaultPageSize,
 
-                CatalogId = (string)context.UserContext["catalog"],
+                CatalogId = catalogId,
                 Types = context.GetArgument<object[]>("types"),
                 Filter = context.GetArgument<string>("filter")
             };

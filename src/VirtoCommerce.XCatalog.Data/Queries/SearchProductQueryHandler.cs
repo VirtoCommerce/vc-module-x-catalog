@@ -121,9 +121,18 @@ namespace VirtoCommerce.XCatalog.Data.Queries
         /// <returns></returns>
         public virtual async Task<SearchProductResponse> Handle(SearchProductQuery request, CancellationToken cancellationToken)
         {
+            var store = await _storeService.GetByIdAsync(request.StoreId);
+
+            if (store is null)
+            {
+                var emptyResponse = AbstractTypeFactory<SearchProductResponse>.TryCreateInstance();
+                emptyResponse.Query = request;
+
+                return emptyResponse;
+            }
+
             var allStoreCurrencies = await _storeCurrencyResolver.GetAllStoreCurrenciesAsync(request.StoreId, request.CultureName);
             var currency = await _storeCurrencyResolver.GetStoreCurrencyAsync(request.CurrencyCode, request.StoreId, request.CultureName);
-            var store = await _storeService.GetByIdAsync(request.StoreId);
             var responseGroup = EnumUtility.SafeParse(request.GetResponseGroup(), ExpProductResponseGroup.None);
 
             var languageCode = store.Languages.Contains(request.CultureName) ? request.CultureName : store.DefaultLanguage;

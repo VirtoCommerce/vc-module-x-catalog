@@ -49,7 +49,7 @@ public abstract class CatalogQueryBuilder<TQuery, TResult, TResultGraphType>
             var store = await _storeService.GetByIdAsync(request.StoreId);
             request.Store = store;
             context.UserContext["store"] = store;
-            context.UserContext["catalog"] = store.Catalog;
+            context.UserContext["catalog"] = store?.Catalog;
         }
 
         // PT-1606: Need to ensure there is no alternative way to access original request arguments in sub selection
