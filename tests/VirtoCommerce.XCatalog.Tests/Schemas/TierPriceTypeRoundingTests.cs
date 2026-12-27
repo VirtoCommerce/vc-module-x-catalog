@@ -12,7 +12,7 @@ using Xunit;
 
 namespace VirtoCommerce.XCatalog.Tests.Schemas
 {
-    // VCST-7356: a tier price with tax follows the same rule as PriceType: tax on the rounded price
+    // A tier price with tax follows the same rule as PriceType: tax on the rounded price
     public class TierPriceTypeRoundingTests
     {
         private readonly TierPriceType _tierPriceType = new();
