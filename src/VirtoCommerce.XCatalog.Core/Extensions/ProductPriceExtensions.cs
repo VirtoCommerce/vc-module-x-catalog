@@ -62,6 +62,16 @@ namespace VirtoCommerce.XCatalog.Core.Extensions
         }
 
         /// <summary>
+        /// The tier price with tax, calculated the same way as <see cref="GetDisplayActualPriceWithTax(ProductPrice)"/>.
+        /// </summary>
+        public static Money GetDisplayActualPriceWithTax(this TierPrice tierPrice)
+        {
+            ArgumentNullException.ThrowIfNull(tierPrice);
+
+            return WithTax(tierPrice.ActualPrice, tierPrice.TaxPercentRate);
+        }
+
+        /// <summary>
         /// The relative discount as the customer sees it: the displayed discount divided by the displayed list price,
         /// with the same precision as <see cref="ProductPrice.DiscountPercent"/>.
         /// </summary>
