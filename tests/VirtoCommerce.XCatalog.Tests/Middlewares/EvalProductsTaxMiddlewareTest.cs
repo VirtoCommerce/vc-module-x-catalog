@@ -17,6 +17,7 @@ using VirtoCommerce.TaxModule.Core.Services;
 using VirtoCommerce.Xapi.Core.Models;
 using VirtoCommerce.Xapi.Core.Pipelines;
 using VirtoCommerce.Xapi.Core.Services;
+using VirtoCommerce.XCatalog.Core.Extensions;
 using VirtoCommerce.XCatalog.Core.Models;
 using VirtoCommerce.XCatalog.Core.Queries;
 using VirtoCommerce.XCatalog.Core.Schemas;
@@ -235,6 +236,24 @@ namespace VirtoCommerce.XCatalog.Tests.Middlewares
             // Assert
             (await GetTierPriceWithTax(price)).Should().Be(expectedPriceWithTax);
             price.TaxPercentRate.Should().Be(_taxPercentRate);
+        }
+
+        // AvaTax returns the tax rounded to cents
+        [Theory]
+        [InlineData(2.25, 1.61, 0.0825, 1.74)]
+        [InlineData(5.36, 3.83, 0.0825, 4.15)]
+        [InlineData(77.36, 55.26, 0.21, 66.86)]
+        public async Task Run_TaxRoundedByProvider_TierPriceWithTaxEqualsActualWithTax(decimal list, decimal sale, decimal taxPercentRate, decimal expectedPriceWithTax)
+        {
+            // Arrange
+            var price = CreatePrice("Rounding001", list, sale, 1, 0m);
+
+            // Act
+            await RunMiddleware(price, line => new TaxRate { Line = line, Rate = Math.Round(line.Amount * taxPercentRate, 2, MidpointRounding.AwayFromZero) });
+
+            // Assert
+            (await GetTierPriceWithTax(price)).Should().Be(expectedPriceWithTax);
+            price.GetDisplayActualPriceWithTax().Amount.Should().Be(expectedPriceWithTax);
         }
 
         [Fact]

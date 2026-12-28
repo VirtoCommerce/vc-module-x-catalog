@@ -282,7 +282,8 @@ public class XCatalogMapper : IXCatalogMapper
                 tierTaxLine.Name = source.IndexedProduct.Name;
                 tierTaxLine.TaxType = source.IndexedProduct.TaxType;
                 tierTaxLine.Quantity = (int)tierPrice.Quantity;
-                tierTaxLine.Amount = tierPrice.Price.Amount;
+                // The same tax base as the product line, so a provider that rounds the tax gives both the same percent.
+                tierTaxLine.Amount = tierPrice.ActualPrice.Amount > 0 ? tierPrice.ActualPrice.Amount : tierPrice.Price.Amount;
                 result.Add(tierTaxLine);
             }
         }
