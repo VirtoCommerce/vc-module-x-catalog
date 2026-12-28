@@ -256,6 +256,22 @@ namespace VirtoCommerce.XCatalog.Tests.Middlewares
             price.GetDisplayActualPriceWithTax().Amount.Should().Be(expectedPriceWithTax);
         }
 
+        // The mapper returns a price per currency, and the tiers of these prices share the product id and quantity
+        [Fact]
+        public async Task Run_SeveralPricesWithAbsoluteTaxRate_EachTierPriceIncludesItsOwnTax()
+        {
+            // Arrange
+            var firstPrice = CreatePrice("Rounding001", 20m, 10m, 1, 0m);
+            var secondPrice = CreatePrice("Rounding001", 200m, 150m, 1, 0m);
+
+            // Act
+            await RunMiddleware([firstPrice, secondPrice], line => new TaxRate { Line = line, Rate = line.Amount * _taxPercentRate });
+
+            // Assert
+            (await GetTierPriceWithTax(firstPrice)).Should().Be(12.10m);
+            (await GetTierPriceWithTax(secondPrice)).Should().Be(181.50m);
+        }
+
         [Fact]
         public async Task Run_PercentTaxRate_IsNotRecalculated()
         {
@@ -312,6 +328,11 @@ namespace VirtoCommerce.XCatalog.Tests.Middlewares
 
         private static Task RunMiddleware(ProductPrice price, Func<TaxLine, TaxRate> calculateRate)
         {
+            return RunMiddleware([price], calculateRate);
+        }
+
+        private static Task RunMiddleware(List<ProductPrice> prices, Func<TaxLine, TaxRate> calculateRate)
+        {
             var taxProvider = new Mock<TaxProvider>();
             taxProvider.Object.IsActive = true;
             taxProvider
@@ -334,7 +355,7 @@ namespace VirtoCommerce.XCatalog.Tests.Middlewares
             var response = new SearchProductResponse
             {
                 Query = new SearchProductQuery { CurrencyCode = "USD", IncludeFields = ["price"] },
-                Results = [new ExpProduct { IndexedProduct = new CatalogProduct { Id = _productId }, AllPrices = new List<ProductPrice> { price } }],
+                Results = [new ExpProduct { IndexedProduct = new CatalogProduct { Id = _productId }, AllPrices = prices }],
                 Store = GetStore(),
             };
 

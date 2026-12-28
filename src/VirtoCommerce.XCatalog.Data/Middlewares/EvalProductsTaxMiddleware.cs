@@ -85,7 +85,8 @@ namespace VirtoCommerce.XCatalog.Data.Middlewares
             await next(parameter);
         }
 
-        // The tax of a tier line is calculated from the line amount, which can differ from the discounted price
+        // A tier takes the first rate with its product id and quantity, which can belong to another price of the product
+        // (another currency), so the percent is taken from the amount of the taxed line, not from the tier price
         private static void SetPercentRates(IEnumerable<TaxRate> taxRates)
         {
             foreach (var taxRate in taxRates.Where(x => x.PercentRate == 0 && x.Line is { Quantity: > 0, Amount: > 0 }))
