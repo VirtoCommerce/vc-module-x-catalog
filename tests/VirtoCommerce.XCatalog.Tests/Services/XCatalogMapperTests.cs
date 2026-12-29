@@ -331,8 +331,10 @@ public class XCatalogMapperTests
         lines[0].Amount.Should().Be(40m);
     }
 
-    [Fact]
-    public void ToTaxLines_PriceWithTierPrices_AddsOneLinePerTier()
+    [Theory]
+    [InlineData(35, 30, 30)]
+    [InlineData(35, 0, 35)] // A free tier is still taxed on the old value
+    public void ToTaxLines_PriceWithTierPrices_AddsOneLinePerTier(decimal tierList, decimal tierSale, decimal expectedAmount)
     {
         var currency = CreateCurrency("USD");
         var price = new ProductPrice(currency)
@@ -342,7 +344,7 @@ public class XCatalogMapperTests
             DiscountAmount = new Money(10m, currency),
         };
 
-        price.TierPrices.Add(new TierPrice(new Money(35m, currency), new Money(30m, currency), 5));
+        price.TierPrices.Add(new TierPrice(new Money(tierList, currency), new Money(tierSale, currency), 5));
 
         var product = new ExpProduct
         {
@@ -354,7 +356,7 @@ public class XCatalogMapperTests
 
         lines.Should().HaveCount(2);
         lines[1].Quantity.Should().Be(5);
-        lines[1].Amount.Should().Be(35m);
+        lines[1].Amount.Should().Be(expectedAmount);
     }
 
     [Fact]

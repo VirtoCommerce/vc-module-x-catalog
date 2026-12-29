@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using PipelineNet.Middleware;
@@ -17,6 +18,8 @@ namespace VirtoCommerce.XCatalog.Data.Middlewares
 {
     public class EvalProductsTaxMiddleware : IAsyncMiddleware<SearchProductResponse>
     {
+        private const int _taxPercentRateDecimalDigits = 4;
+
         private readonly IXCatalogMapper _mapper;
         private readonly IOptionalDependency<ITaxProviderSearchService> _taxProviderSearchService;
         private readonly IGenericPipelineLauncher _pipeline;
@@ -69,16 +72,27 @@ namespace VirtoCommerce.XCatalog.Data.Middlewares
 
                     taxEvalContext.Lines = parameter.Results.SelectMany(x => _mapper.ToTaxLines(x)).ToList();
 
-                    var taxRates = activeTaxProvider.CalculateRates(taxEvalContext);
+                    var taxRates = activeTaxProvider.CalculateRates(taxEvalContext).ToList();
 
-                    if (taxRates.Any())
+                    if (taxRates.Count > 0)
                     {
+                        SetPercentRates(taxRates);
                         parameter.Results.Apply(x => x.AllPrices.Apply(p => p.ApplyTaxRates(taxRates)));
                     }
                 }
             }
 
             await next(parameter);
+        }
+
+        // A tier takes the first rate with its product id and quantity, which can belong to another price of the product
+        // (another currency), so the percent is taken from the amount of the taxed line, not from the tier price
+        private static void SetPercentRates(IEnumerable<TaxRate> taxRates)
+        {
+            foreach (var taxRate in taxRates.Where(x => x.PercentRate == 0 && x.Line is { Quantity: > 0, Amount: > 0 }))
+            {
+                taxRate.PercentRate = Math.Round(taxRate.Rate / taxRate.Line.Amount, _taxPercentRateDecimalDigits, MidpointRounding.AwayFromZero);
+            }
         }
     }
 }
